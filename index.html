@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6m❤️</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f0f1a;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas { position: fixed; inset: 0; z-index: -1; }
+
+    #container {
+      width: 90vw; max-width: 420px;
+      height: 90vw; max-height: 420px;
+      position: relative;
+    }
+
+    .screen {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center;
+      border: 2px solid white; border-radius: 20px;
+      background: rgba(15,15,26,0.85);
+      opacity: 0; pointer-events: none;
+      transition: opacity .5s ease;
+    }
+    .active { opacity: 1; pointer-events: all; }
+
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      border: none;
+      border-radius: 10px;
+      background:#ff4d6d;
+      color:#fff;
+      cursor:pointer;
+      margin-top: 15px;
+    }
+
+    #soundBtn {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 999;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(0,0,0,0.5);
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .heart { position:absolute; font-size:24px; cursor:pointer; }
+
+    #progressContainer {
+      position:absolute; top:0; left:0; width:100%; height:14px;
+      background: rgba(255,255,255,.2);
+      border-top-left-radius:20px; border-top-right-radius:20px;
+      overflow:hidden;
+      z-index: 2;
+    }
+
+    #progressBar {
+      height:100%; width:0%;
+      background: linear-gradient(90deg,#ff4d6d,#ff85a1);
+      transition: width .3s;
+    }
+
+    .pulse { animation:pulse .2s; }
+
+    @keyframes pulse {
+      0%{transform:scaleY(1)}
+      50%{transform:scaleY(1.4)}
+      100%{transform:scaleY(1)}
+    }
+
+    .particle {
+      position:absolute;
+      font-size:12px;
+      pointer-events:none;
+      animation: explode .6s forwards;
+    }
+
+    @keyframes explode {
+      to { transform: translate(var(--x), var(--y)); opacity:0; }
+    }
+
+    #finalContent { width:100%; height:100%; padding:10px; box-sizing:border-box; }
+
+    #textArea {
+      width:100%;
+      height:100%;
+      overflow-y:auto;
+      text-align:left;
+    }
+
+    #titleRow {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+
+    .sideImage {
+      width:70px;
+      height:70px;
+      object-fit:cover;
+      border-radius:10px;
+      border:2px solid white;
+    }
+
+    .bottomImageContainer {
+      display:flex;
+      justify-content:center;
+      margin-top:20px;
+    }
+
+    .bottomImage {
+      width:80%;
+      max-width:260px;
+      border-radius:12px;
+      border:2px solid white;
+    }
+
+    .falling {
+      position:fixed;
+      top:-20px;
+      font-size:18px;
+      animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+      to { transform: translateY(100vh); opacity:0; }
+    }
+  </style>
+</head>
+
+<body>
+
+<button id="soundBtn" onclick="toggleSound()">🔇</button>
+
+<canvas id="bgCanvas"></canvas>
+
+<audio id="bgMusic" loop>
+  <source src="musica.mp3" type="audio/mpeg">
+</audio>
+
+<audio id="clickSound">
+  <source src="click.mp3" type="audio/mpeg">
+</audio>
+
+<div id="container">
+
+  <div id="menu" class="screen active">
+    <h1>Feliz 6 meses ❤️</h1>
+    <p>Quanto eu amo você?</p>
+    <button onclick="startGame()">START</button>
+  </div>
+
+  <div id="game" class="screen">
+    <div id="progressContainer"><div id="progressBar"></div></div>
+  </div>
+
+  <div id="winScreen" class="screen">
+    <h1>Amo infinito💖</h1>
+    <button onclick="showFinal()">Continuar?</button>
+  </div>
+
+  <div id="finalScreen" class="screen">
+    <div id="finalContent">
+      <div id="textArea">
+
+        <div id="titleRow">
+          <h2 id="typedTitle"></h2>
+          <img src="foto1.jpg" class="sideImage">
+        </div>
+
+        <p id="typedText"></p>
+
+        <div class="bottomImageContainer">
+          <img src="foto2.jpg" class="bottomImage">
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function resize(){
+    canvas.width=innerWidth;
+    canvas.height=innerHeight;
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  const stars = Array.from({length:120},()=>({
+    x:Math.random()*canvas.width,
+    y:Math.random()*canvas.height,
+    size:Math.random()*2,
+    speed:Math.random()*0.5+0.2,
+    alpha:Math.random()
+  }));
+
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    stars.forEach(s=>{
+      s.y+=s.speed;
+      if(s.y>canvas.height) s.y=0;
+      ctx.fillStyle="white";
+      ctx.beginPath();
+      ctx.arc(s.x,s.y,s.size,0,Math.PI*2);
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+  const screens={menu:menu,game:game,win:winScreen,final:finalScreen};
+  const progressBar=document.getElementById('progressBar');
+  const music=document.getElementById('bgMusic');
+  const clickSound=document.getElementById('clickSound');
+  const soundBtn=document.getElementById('soundBtn');
+
+  music.volume = 0.4;
+  clickSound.volume = 0.6;
+
+  let score=0, running=false, maxScore=10;
+
+  function switchScreen(next){
+    Object.values(screens).forEach(s=>s.classList.remove('active'));
+    screens[next].classList.add('active');
+  }
+
+  function startGame(){
+    switchScreen('game');
+    running=true;
+    score=0;
+    updateBar();
+  }
+
+  function showFinal(){
+    music.play();
+    soundBtn.innerHTML = "🔊";
+    switchScreen('final');
+    startTyping();
+    startFalling();
+  }
+
+  function toggleSound(){
+    if(music.paused){
+      music.play();
+      soundBtn.innerHTML = "🔊";
+    } else {
+      music.pause();
+      soundBtn.innerHTML = "🔇";
+    }
+  }
+
+  function updateBar(){
+    progressBar.style.width=(score/maxScore)*100+'%';
+  }
+
+  function createHeart(){
+    if(!running) return;
+    const h=document.createElement('div');
+    h.className='heart';
+    h.innerHTML='❤️';
+    h.style.left=Math.random()*85+'%';
+    h.style.top=(Math.random()*75+15)+'%';
+    h.onclick=()=>{
+      clickSound.currentTime=0;
+      clickSound.play();
+      score++;
+      updateBar();
+      h.remove();
+      if(score>=maxScore){
+        running=false;
+        switchScreen('win');
+      }
+    };
+    game.appendChild(h);
+    setTimeout(()=>h.remove(),1500);
+  }
+  setInterval(createHeart,700);
+
+  function startTyping(){
+    const title='Feliz 6 meses...❤️';
+    const text=`Estamos juntinhos aqui outra vez, meu amor! Feliz nossos 6 meses! 
+Nossa data me traz inúmeras boas lembranças e quando relaxamos pra comemorar, um baque da realidade me traz de volta ao mundo. Finalmente percebo que você é um milagre, como se uma estrela cadente estivesse no céu enquanto me lamentava as chances de talvez nunca conseguir encontrar uma namorada perfeita. E cá estou, e cá estamos, juntos! Sabe, agradeço todos os dias por encontrar você, por te ter na minha vida, por me fazer feliz, feliz ao ponto de me sentir vivo... viver por você, este é meu objetivo. Te amar é meu objetivo. Tantos desentendimentos e preocupações que nos abalaram durante todo esse tempo, felizmente nada disso nos impede de tentar, continuar e recomeçar. E filha, isso tudo não é um conto de fadas, não é moral de história, é a nossa vida! Estamos juntos com um único propósito: nos amar e viver. 6 meses são degraus para anos daqui em diante! Estamos tão diferentes, mas um diferente ótimo, por mais que você não consiga ver. Estamos lidando com tudo isso com outra perspectiva... e coelhinha, eu te pergunto, percebe o quanto amadurecemos do começo até aqui? Vê a diferença? Principalmente você, você consegue perceber isso? 
+Eu tenho em mente que podemos continuar dessa forma, podemos continuar aprendendo um com o outro, podemos continuar tentando entender um ao outro... ainda somos jovens, temos tanto o que descobrir sobre o que é realmente amadurecer e sobre o que é o amor que sentimos... e estamos descobrindo isso juntinhos! Eu e você, minha princesa! 
+Sempre me perco pensando em nós, como fomos, como somos e como seremos... eu me sinto tão especial! Como se poucos garotos fossem escolhidos para vivenciarem a experiência de encontrar uma menininha tão incrível. Meu Deus, como eu te amo... como eu amo me sentir amado todos os dias!
+
+Tenho que confessar, nesses 6 meses você me ajudou bastante, filha... sabe, em certas situações, você me entendeu, me acalmou, me explicou outros pontos de vista, realmente me ajudou a melhorar... mesmo que não tenha sido propositalmente. Pequenos conselhos e pequenos detalhes foram necessários, entende? Tenho certeza que se não fosse por você, eu ainda estaria caindo em um poço sem fundo. Por você eu quero ser o melhor de mim, de coração. Nunca consegui entender meus pensamentos e sentimentos, e com você tudo se tornou tão claro, e aquela névoa que me cegava simplesmente sumiu. Eu sei que apesar de tudo eu ainda erro com você, sei que as vezes acabo não te agradando, mas saiba que eu realmente quero você, quero isso, quero nós dois juntos!
+Muito obrigado, minha gatinha. Obrigado por permanecer ao meu lado apesar dos meus problemas. Prometo que vou ser menos complicado pra você... obrigado por me entender. Obrigado pela paciência. Tenho tanto medo de te perder por conta dessas coisas bobas. Eu juro que vou sempre melhorar pra sermos felizes. Juro de dedinho. Irá sempre se orgulhar de mim. Eu quero ser pra sempre seu garotinho! Eu amo você, meu amor! 🐾🤍`;
+    const t1=document.getElementById('typedTitle');
+    const t2=document.getElementById('typedText');
+    t1.innerHTML=''; t2.innerHTML='';
+    let i=0,j=0;
+    function typeT(){ if(i<title.length){ t1.innerHTML+=title[i++]; setTimeout(typeT,50);} else typeP();}
+    function typeP(){ if(j<text.length){ t2.innerHTML+=text[j++]; setTimeout(typeP,25);} }
+    typeT();
+  }
+
+  function startFalling(){
+    const interval=setInterval(()=>{
+      const h=document.createElement('div');
+      h.className='falling';
+      h.innerHTML='❤️';
+      h.style.left=Math.random()*100+'vw';
+      h.style.animationDuration=(2+Math.random()*3)+'s';
+      document.body.appendChild(h);
+      setTimeout(()=>h.remove(),5000);
+    },350);
+    setTimeout(()=>clearInterval(interval),15000);
+  }
+</script>
+
+</body>
+</html>
